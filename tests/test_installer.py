@@ -40,6 +40,7 @@ HISTORICAL_REFS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("v0.7.1", ("v0.7.1^{commit}", "dd017be73cf5f8fba87fd7b72eb44c3451295168^{commit}")),
     ("v0.7.2", ("v0.7.2^{commit}", "7c0f6fc724c5adfa43a8d739703cf12a46459e8f^{commit}")),
     ("v0.7.3", ("v0.7.3^{commit}", "caca485e34a7a41f8b05078c961a1b881c8cf263^{commit}")),
+    ("v0.7.4", ("v0.7.4^{commit}", "3467816fbd41f58225f6f0c367702c22a86795ca^{commit}")),
 )
 
 
@@ -766,60 +767,39 @@ class InstallerLibAndUpgradesTest(unittest.TestCase):
         self.assertNotIn("USER_SKILL|", out_readd)
         self.assertIn("SCHEDULE_SKILL|.agents/skills/sdd-fix/SKILL.md", out_readd)
 
-    def test_v072_to_v073_set_models_pruning(self) -> None:
-        """Parallel worker: v0.7.2 -> v0.7.3 --update --set-models claude prunes deselected skills with zero false warnings."""
-        v072_src = self.archives["v0.7.2"]
-        mig_072 = self.make_dir("v072-setmodels")
+    def test_v074_to_v075_set_models_pruning(self) -> None:
+        """Parallel worker: v0.7.4 -> v0.7.5 --update --set-models claude prunes deselected skills with zero false warnings."""
+        v074_src = self.archives["v0.7.4"]
+        mig_074 = self.make_dir("v074-setmodels")
         subprocess.run(
-            ["bash", str(v072_src / "setup.sh"), "--models", "claude,cursor,qwen"],
-            cwd=mig_072,
+            ["bash", str(v074_src / "setup.sh"), "--models", "claude,cursor,qwen"],
+            cwd=mig_074,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             check=True,
         )
-        res_072 = subprocess.run(
+        res_074 = subprocess.run(
             ["bash", str(ROOT / "setup.sh"), "--update", "--set-models", "claude"],
-            cwd=mig_072,
+            cwd=mig_074,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             check=True,
         )
-        self.assertNotIn("preserving user-modified deselected file", res_072.stdout + res_072.stderr)
+        self.assertNotIn("preserving user-modified deselected file", res_074.stdout + res_074.stderr)
         for pruned_p in (".agents/skills", ".qwen/skills", "QWEN.md", ".cursor/rules/agents.mdc"):
-            self.assertFalse((mig_072 / pruned_p).exists(), pruned_p)
-        for slug in ("sdd-clarify", "sdd-review"):
+            self.assertFalse((mig_074 / pruned_p).exists(), pruned_p)
+        for slug in (
+            "sdd-clarify",
+            "sdd-specify",
+            "sdd-plan",
+            "sdd-tasks",
+            "sdd-implement",
+            "sdd-docs",
+            "sdd-review",
+        ):
             self.assertEqual(
-                (mig_072 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
-                (ROOT / f"skills/{slug}/SKILL.md").read_bytes(),
-            )
-
-    def test_v073_to_v074_set_models_pruning(self) -> None:
-        """Parallel worker: v0.7.3 -> v0.7.4 --update --set-models claude prunes deselected skills with zero false warnings."""
-        v073_src = self.archives["v0.7.3"]
-        mig_073 = self.make_dir("v073-setmodels")
-        subprocess.run(
-            ["bash", str(v073_src / "setup.sh"), "--models", "claude,cursor,qwen"],
-            cwd=mig_073,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            check=True,
-        )
-        res_073 = subprocess.run(
-            ["bash", str(ROOT / "setup.sh"), "--update", "--set-models", "claude"],
-            cwd=mig_073,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        self.assertNotIn("preserving user-modified deselected file", res_073.stdout + res_073.stderr)
-        for pruned_p in (".agents/skills", ".qwen/skills", "QWEN.md", ".cursor/rules/agents.mdc"):
-            self.assertFalse((mig_073 / pruned_p).exists(), pruned_p)
-        self.assertEqual((mig_073 / "AGENTS.md").read_bytes(), (ROOT / "AGENTS.md").read_bytes())
-        for slug in ("sdd-implement", "sdd-fix"):
-            self.assertEqual(
-                (mig_073 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
+                (mig_074 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
                 (ROOT / f"skills/{slug}/SKILL.md").read_bytes(),
             )
 

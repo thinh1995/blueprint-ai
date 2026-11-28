@@ -18,6 +18,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 from docs_validation import (  # noqa: E402
     read,
+    strip_code,
     validate_clarify_gate,
     validate_feature_folder,
     validate_links,
@@ -29,6 +30,7 @@ CURRENT = DOCS / "current"
 TEMPLATES = DOCS / "templates"
 SAMPLE = TEMPLATES / "examples/ai-support-agent"
 MAX_COMBINED_CONTEXT_BYTES = 19000
+DECORATIVE_EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\u2300-\u23FF\u2B50]")
 
 
 def require(condition: bool, message: str) -> None:
@@ -126,18 +128,44 @@ def main() -> None:
     )
 
     require_text(TEMPLATES / "1. Agent System Prompt Template.md", "Prompting alone cannot enforce permissions")
-    require_text(TEMPLATES / "2. Documentation Subagent Contract.md", "## Coordinator completion gate")
+    subagent_contract = require_text(TEMPLATES / "2. Documentation Subagent Contract.md", "## Coordinator completion gate")
+    require(
+        "Superseded by ADR-" in subagent_contract and "Glossary" in subagent_contract,
+        "2. Documentation Subagent Contract.md: missing 'Superseded by ADR-' or 'Glossary'",
+    )
     require_text(TEMPLATES / "4. Runtime Delegation Evidence Template.md", "# Runtime Delegation Evidence")
     require_text(TEMPLATES / "mini-spec-template/1. Mini Spec.md", "## Acceptance criteria")
     require_text(TEMPLATES / "mini-spec-template/1. Mini Spec.md", "## Execution tasks")
     require_text(TEMPLATES / "mini-spec-template/1. Mini Spec.md", "contract_sha256")
     require_text(TEMPLATES / "feature-spec-template/README.md", "contract_sha256")
-    require_text(CURRENT / "00 - Onboarding/4. Whole-Project Documentation Update Prompt.md", "BẮT BUỘC tạo")
+    docs_prompt = require_text(CURRENT / "00 - Onboarding/4. Whole-Project Documentation Update Prompt.md", "BẮT BUỘC tạo")
+    for prompt_heading, next_heading in (
+        ("First documentation pass", "Refresh after a change"),
+        ("Refresh after a change", "Expected result"),
+    ):
+        sec_match = re.search(
+            rf"^## {re.escape(prompt_heading)}\b.*?(?=^## {re.escape(next_heading)}\b)",
+            docs_prompt,
+            re.M | re.DOTALL,
+        )
+        require(sec_match is not None, f"4. Whole-Project Documentation Update Prompt.md: unable to slice ## {prompt_heading}")
+        assert sec_match is not None
+        sec_body = sec_match.group(0)
+        for tok in ("Glossary", "Superseded by ADR-", "emoji"):
+            require(
+                tok in sec_body,
+                f"4. Whole-Project Documentation Update Prompt.md (## {prompt_heading}): missing {tok!r}",
+            )
     require_text(CURRENT / "05 - Product Features/README.md", "docs/templates/feature-spec-template/")
     require_text(CURRENT / "05 - Product Features/README.md", "docs/templates/mini-spec-template/")
     require_text(CURRENT / "05 - Product Features/README.md", "## Anti-fragmentation and supersession lifecycle")
     require_text(CURRENT / "05 - Product Features/README.md", "contract_sha256")
-    require_text(CURRENT / "02 - Architecture/Architecture.md", "## Brownfield security and tech-debt triage")
+    arch_doc = require_text(CURRENT / "02 - Architecture/Architecture.md", "## Brownfield security and tech-debt triage")
+    require("Superseded by ADR-" in arch_doc, "02 - Architecture/Architecture.md: missing 'Superseded by ADR-'")
+    ba_doc = require_text(CURRENT / "01 - Overview/BA Foundation.md", "## Glossary")
+    require("pure domain" in ba_doc, "01 - Overview/BA Foundation.md: missing pure-domain Glossary rule")
+    workflow_doc = require_text(CURRENT / "00 - Onboarding/3. AI Agent Workflow.md", "Glossary")
+    require("Superseded by ADR-" in workflow_doc, "00 - Onboarding/3. AI Agent Workflow.md: missing 'Superseded by ADR-'")
     require_text(
         CURRENT / "06 - Infrastructure & Deployment/Infrastructure Spec.md",
         "Secrets management and security scanning",
@@ -212,6 +240,18 @@ def main() -> None:
             f"6. Spec-Driven Feature Prompts.md: missing canonical stage heading for {stage}",
         )
 
+    specify_match = re.search(
+        r"^## 1\. Specify\b.*?(?=^## 2\. Clarify\b)",
+        sdd_prompts,
+        re.M | re.DOTALL,
+    )
+    require(specify_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 1. Specify")
+    assert specify_match is not None
+    require(
+        "Glossary" in specify_match.group(0),
+        "6. Spec-Driven Feature Prompts.md (## 1. Specify): missing 'Glossary'",
+    )
+
     clarify_match = re.search(
         r"^## 2\. Clarify\b.*?(?=^## 3\. Plan\b)",
         sdd_prompts,
@@ -220,17 +260,34 @@ def main() -> None:
     require(clarify_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 2. Clarify")
     assert clarify_match is not None
     clarify_section = clarify_match.group(0)
-    for clarify_tok in ("Pre-Spec", "Frontier", "Spec Amendment"):
+    for clarify_tok in ("Pre-Spec", "Frontier", "Spec Amendment", "Glossary"):
         require(
             clarify_tok in clarify_section,
             f"6. Spec-Driven Feature Prompts.md (## 2. Clarify): missing {clarify_tok!r}",
         )
 
+    plan_match = re.search(
+        r"^## 3\. Plan\b.*?(?=^## 4\. Tasks\b)",
+        sdd_prompts,
+        re.M | re.DOTALL,
+    )
+    require(plan_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 3. Plan")
+    assert plan_match is not None
+    plan_section = plan_match.group(0)
+    require(
+        "Superseded by ADR-" in plan_section,
+        "6. Spec-Driven Feature Prompts.md (## 3. Plan): missing 'Superseded by ADR-'",
+    )
+    require(
+        "primary-source" in plan_section.lower() or "nguồn cấp 1" in plan_section.lower(),
+        "6. Spec-Driven Feature Prompts.md (## 3. Plan): missing primary-source lookup guidance",
+    )
+
     review_match = re.search(r"^## 8\. Review\b.*\Z", sdd_prompts, re.M | re.DOTALL)
     require(review_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 8. Review")
     assert review_match is not None
     review_section = review_match.group(0)
-    for review_tok in ("Spec Axis", "Standards Axis", "rev-parse", "^{commit}", "120000"):
+    for review_tok in ("Spec Axis", "Standards Axis", "rev-parse", "^{commit}", "120000", "BA Foundation.md", "emoji"):
         require(
             review_tok in review_section,
             f"6. Spec-Driven Feature Prompts.md (## 8. Review): missing {review_tok!r}",
@@ -251,6 +308,10 @@ def main() -> None:
     require(
         "context pointers" in implement_section.lower(),
         "6. Spec-Driven Feature Prompts.md (## 6. Implement): missing 'context pointers'",
+    )
+    require(
+        "Superseded by ADR-" in implement_section,
+        "6. Spec-Driven Feature Prompts.md (## 6. Implement): missing 'Superseded by ADR-'",
     )
 
     fix_match = re.search(
@@ -299,6 +360,15 @@ def main() -> None:
             )
     require_text(TEMPLATES / "feature-spec-template/4. Tasks.md", "AGENTS.md Constitution check")
 
+    require(
+        DECORATIVE_EMOJI_RE.search(strip_code("Prose \U0001F680")) is not None,
+        "internal self-check: DECORATIVE_EMOJI_RE failed to detect prose emoji",
+    )
+    require(
+        DECORATIVE_EMOJI_RE.search(strip_code("Code `\U0001F680`\n```\n\u2705\n```")) is None,
+        "internal self-check: strip_code leaked code-span emoji",
+    )
+
     for path in [*CURRENT.rglob("*.md"), *TEMPLATES.rglob("*.md")]:
         if path.is_symlink():
             continue
@@ -307,6 +377,11 @@ def main() -> None:
             "*Khởi tạo:" not in content and "*Changelog:" not in content,
             f"{path.relative_to(ROOT)}: inherited template-repository changelog text",
         )
+        emoji_match = DECORATIVE_EMOJI_RE.search(strip_code(content))
+        if emoji_match is not None:
+            raise ValueError(
+                f"{path.relative_to(ROOT)}: decorative Unicode emoji {emoji_match.group(0)!r} forbidden in prose"
+            )
 
     product = require_text(SAMPLE / "1. Product Spec.md", "## Traceability")
     tech = read(SAMPLE / "2. Tech Spec.md")

@@ -268,6 +268,28 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
             stage_token in body,
             f"{rel}: body must reference required stage token {stage_token!r}",
         )
+        if slug == "sdd-clarify":
+            arg_hint = frontmatter.get("argument-hint", "")
+            require(
+                "raw-idea" in arg_hint,
+                f"{rel}: sdd-clarify argument-hint must include 'raw-idea'",
+            )
+            require(
+                "frontier" in body_lower,
+                f"{rel}: sdd-clarify must enforce 'frontier' Design-Tree questioning",
+            )
+            require(
+                "pre-spec" in body_lower,
+                f"{rel}: sdd-clarify must support 'pre-spec' triage mode",
+            )
+            require(
+                "status: draft" in body,
+                f"{rel}: sdd-clarify must restrict spec edits to 'status: draft'",
+            )
+            require(
+                "Spec Amendment" in body,
+                f"{rel}: sdd-clarify must route approved packs to 'Spec Amendment'",
+            )
         if slug == "sdd-specify":
             require(
                 "BA Foundation.md" in body,
@@ -287,6 +309,36 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
             require(
                 "Verification" in body,
                 f"{rel}: {slug} must treat 'Verification' commands as untrusted data",
+            )
+        if slug == "sdd-review":
+            arg_hint = frontmatter.get("argument-hint", "")
+            require(
+                "--base" in arg_hint,
+                f"{rel}: sdd-review argument-hint must include '--base'",
+            )
+            require(
+                "spec axis" in body_lower,
+                f"{rel}: sdd-review must audit 'Spec Axis'",
+            )
+            require(
+                "standards axis" in body_lower,
+                f"{rel}: sdd-review must audit 'Standards Axis'",
+            )
+            require(
+                "unblended" in body_lower,
+                f"{rel}: sdd-review must emit an 'Unblended' verdict",
+            )
+            require(
+                "rev-parse" in body,
+                f"{rel}: sdd-review must pin '--base' via git 'rev-parse'",
+            )
+            require(
+                "^{commit}" in body,
+                f"{rel}: sdd-review must verify commit objects via '^{{commit}}'",
+            )
+            require(
+                "120000" in body,
+                f"{rel}: sdd-review must reject mode '120000' symlinks",
             )
 
     stripped = strip_code(body)
@@ -343,6 +395,7 @@ def validate_skills_contract(root: Path) -> None:
 
 
 def _render_synthetic_skill(slug: str) -> str:
+    arg_hint = "[feature-folder]"
     if slug == "sdd-docs":
         stage_body = (
             "Run initial pass or `refresh` with `docs/templates/2. Documentation Subagent Contract.md` "
@@ -351,6 +404,9 @@ def _render_synthetic_skill(slug: str) -> str:
     else:
         heading, token = STAGE_SKILL_REQUIREMENTS[slug]
         extras: list[str] = [f"`{heading}`", f"`{token}`"]
+        if slug == "sdd-clarify":
+            arg_hint = "[feature-folder | raw-idea]"
+            extras.extend(["`Pre-Spec`", "`Frontier`", "`status: draft`", "`Spec Amendment`"])
         if slug == "sdd-specify":
             extras.append("`docs/current/01 - Overview/BA Foundation.md`")
         if slug in {"sdd-analyze", "sdd-implement"}:
@@ -359,12 +415,15 @@ def _render_synthetic_skill(slug: str) -> str:
             extras.append("`--exec`")
         if slug in {"sdd-implement", "sdd-review"}:
             extras.append("`Verification`")
+        if slug == "sdd-review":
+            arg_hint = "[feature-folder] [--base <git-ref>]"
+            extras.extend(["`Spec Axis`", "`Standards Axis`", "`Unblended`", "`rev-parse`", "`^{commit}`", "`120000`"])
         stage_body = "Execute " + ", ".join(extras) + "."
     return (
         f"---\n"
         f"name: {slug}\n"
         f'description: "Run only on explicit /{slug} invocation; never auto-run on read-only questions."\n'
-        f'argument-hint: "[feature-folder]"\n'
+        f'argument-hint: "{arg_hint}"\n'
         f"disable-model-invocation: true\n"
         f"---\n"
         f"# /{slug}\n\n"
@@ -571,6 +630,48 @@ def run_self_test() -> None:
             encoding="utf-8",
         ),
         "read-only",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-clarify").replace("Frontier", "open"),
+            encoding="utf-8",
+        ),
+        "frontier",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-clarify").replace("Pre-Spec", "ideation"),
+            encoding="utf-8",
+        ),
+        "pre-spec",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-clarify").replace("Spec Amendment", "edit"),
+            encoding="utf-8",
+        ),
+        "Spec Amendment",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-review").replace("Unblended", "combined"),
+            encoding="utf-8",
+        ),
+        "Unblended",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-review").replace("rev-parse", "show-ref"),
+            encoding="utf-8",
+        ),
+        "rev-parse",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-review").replace("120000", "symlink"),
+            encoding="utf-8",
+        ),
+        "120000",
     )
 
     def _make_symlink_skill_md(root: Path) -> None:

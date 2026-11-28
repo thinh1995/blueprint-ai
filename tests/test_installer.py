@@ -38,6 +38,7 @@ HISTORICAL_REFS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("v0.6.1", ("v0.6.1^{commit}",)),
     ("v0.7.0", ("v0.7.0^{commit}", "5a38f149bb9d7f8b4912f1b7857847a9a5fbe45e^{commit}")),
     ("v0.7.1", ("v0.7.1^{commit}", "dd017be73cf5f8fba87fd7b72eb44c3451295168^{commit}")),
+    ("v0.7.2", ("v0.7.2^{commit}", "7c0f6fc724c5adfa43a8d739703cf12a46459e8f^{commit}")),
 )
 
 
@@ -763,6 +764,34 @@ class InstallerLibAndUpgradesTest(unittest.TestCase):
         self.assertEqual(rc_readd, 0)
         self.assertNotIn("USER_SKILL|", out_readd)
         self.assertIn("SCHEDULE_SKILL|.agents/skills/sdd-fix/SKILL.md", out_readd)
+
+    def test_v072_to_v073_set_models_pruning(self) -> None:
+        """Parallel worker: v0.7.2 -> v0.7.3 --update --set-models claude prunes deselected skills with zero false warnings."""
+        v072_src = self.archives["v0.7.2"]
+        mig_072 = self.make_dir("v072-setmodels")
+        subprocess.run(
+            ["bash", str(v072_src / "setup.sh"), "--models", "claude,cursor,qwen"],
+            cwd=mig_072,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+        res_072 = subprocess.run(
+            ["bash", str(ROOT / "setup.sh"), "--update", "--set-models", "claude"],
+            cwd=mig_072,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertNotIn("preserving user-modified deselected file", res_072.stdout + res_072.stderr)
+        for pruned_p in (".agents/skills", ".qwen/skills", "QWEN.md", ".cursor/rules/agents.mdc"):
+            self.assertFalse((mig_072 / pruned_p).exists(), pruned_p)
+        for slug in ("sdd-clarify", "sdd-review"):
+            self.assertEqual(
+                (mig_072 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
+                (ROOT / f"skills/{slug}/SKILL.md").read_bytes(),
+            )
 
 
 def _iter_cases(suite: unittest.TestSuite) -> list[unittest.TestCase]:

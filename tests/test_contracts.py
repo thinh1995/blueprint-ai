@@ -132,6 +132,7 @@ class StaticContractsTest(unittest.TestCase):
             ("docs/internal/acceptance-matrices/V7_ACCEPTANCE_MATRIX.md", "0.7.0"),
             ("docs/internal/acceptance-matrices/V7_1_ACCEPTANCE_MATRIX.md", "0.7.1"),
             ("docs/internal/acceptance-matrices/V7_2_ACCEPTANCE_MATRIX.md", "0.7.2"),
+            ("docs/internal/acceptance-matrices/V7_3_ACCEPTANCE_MATRIX.md", "0.7.3"),
         ):
             self._require_text(matrix_rel, f"Release target: `{expected_ver}`")
 

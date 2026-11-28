@@ -190,6 +190,7 @@ PRIOR_TEMPLATE_SHA256S: dict[str, set[str]] = {
         "e4ac7aa24dbfa92ba40214cac370879aff2f5404784cca71367011110878a2ab",
         "f219433189cd3d8c0b68b8f3479e7fa197d0f8c5fca26ae957ea766d2ce630c9",
         "1c50fec36e6d8687a823968340a453c80a3e067cfed1b1ad80cbd78c4aebef19",
+        "5f5b433b1db3b60d0e3ff92df54fc79347283bd641990844fdde129978c03927",
     },
     "skills/sdd-plan/SKILL.md": {
         "1ac4e8e54d29a9448f23b2892836a7b4a339a865e65e787456b556c60880824a",
@@ -223,6 +224,7 @@ PRIOR_TEMPLATE_SHA256S: dict[str, set[str]] = {
     },
     "skills/sdd-review/SKILL.md": {
         "be3ef606cf3f6643265ee43755353e4189b1547b217a387e58e6ef4572d10b2c",
+        "93e98b8cb877dbafc5eb8d4f60be2ffafcb7e64099b427ceb8def6ac90054702",
     },
     "tools/_sdd_core.py": set(),
     "tools/docs_validation.py": {

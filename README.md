@@ -1,6 +1,6 @@
 # AI Agent & Obsidian Project Template
 
-Current release: `0.7.2`. See [V7.2 Acceptance Matrix](docs/internal/acceptance-matrices/V7_2_ACCEPTANCE_MATRIX.md) and [Changelog](CHANGELOG.md).
+Current release: `0.7.3`. See [V7.3 Acceptance Matrix](docs/internal/acceptance-matrices/V7_3_ACCEPTANCE_MATRIX.md) and [Changelog](CHANGELOG.md).
 
 > **Dành cho người mới — Bộ khung này là gì?**
 > Đây **không phải** là thư viện mã nguồn (như gói `npm` hay `pip`), mà là **bộ quy tắc điều phối chuẩn cho AI Agent kết hợp kho tài liệu dự án Docs-as-Code (GitHub + Obsidian)**. Khi cài đặt vào dự án của bạn, bộ khung giải quyết triệt để 3 bài toán lớn khi lập trình cùng AI:
@@ -56,6 +56,8 @@ Mở công cụ AI Agent (khởi động lại cửa sổ IDE/CLI nếu vừa c�
 
 ### Step 3: Deliver changes with three-tier SDD
 
+> **Mẹo khi ý tưởng còn mơ hồ:** Gõ `/sdd-clarify <ý-tưởng-thô>` (chế độ **Pre-Spec Triage** chỉ đọc, không tạo file) để AI hỏi tối đa 3 vòng theo cây phụ thuộc và chốt đúng Tier trước khi tạo đặc tả.
+
 Chọn đúng luồng tương ứng với quy mô công việc ngay trong khung chat AI (xem chi tiết tại [6. Spec-Driven Feature Prompts](docs/current/00%20-%20Onboarding/6.%20Spec-Driven%20Feature%20Prompts.md)):
 
 | Tier | Scope and criteria | Slash-command workflow |
@@ -73,13 +75,13 @@ Dưới đây là trọn vẹn 4 câu chat thực tế từ lúc nêu ý tưởn
    *(AI tự chạy `tools/new-feature.py order-status-filter --mini` và soạn `docs/current/05 - Product Features/001-order-status-filter/1. Mini Spec.md` ở trạng thái `status: draft`).*
 2. **Làm rõ các điểm mơ hồ (nếu có):**
    > `/sdd-clarify`
-   *(AI hỏi tối đa 3 câu ngắn gọn cho các góc khuất nghiệp vụ, cập nhật câu trả lời của bạn vào spec và xoá sạch thẻ `[NEEDS CLARIFICATION: ...]`).*
+   *(AI áp dụng **Design-Tree Frontier Questioning** — tối đa `3` vòng, mỗi vòng `3–5` câu hỏi tiên quyết đã chín muồi, bảo vệ gói `status: approved` không bị ghi đè nhầm, cập nhật quyết định của bạn và xoá sạch thẻ `[NEEDS CLARIFICATION: ...]`).*
 3. **Kiểm định đặc tả trước khi code:**
    > `/sdd-analyze`
    *(AI kiểm tra chéo `AC-xx`, `Owned paths`, chạy `tools/validate-docs.py --require-tasks --strict` và dừng lại báo cáo sẵn sàng chờ bạn phê duyệt).*
 4. **Phê duyệt ngay trong chat & triển khai code:**
    > `Tôi phê duyệt spec này (approved_by: thinh). Hãy đóng dấu status: approved, sau đó chạy /sdd-implement và /sdd-review.`
-   *(AI chạy `tools/stamp-spec.py` để đóng dấu nguyên tử `status: approved` kèm `source_revision: self` + `contract_sha256` mà không cần commit nháp và an toàn 100% qua GitHub Squash & Merge, kiểm tra `tools/validate-docs.py --require-tasks --strict --check-owned-paths`, viết code + test đúng trong phạm vi `Owned paths`, cập nhật `Status: done`, ghi bằng chứng 1-commit `source_revision: self` qua `tools/record-evidence.py --exec` vào `task-evidence/` và kiểm toán độc lập trước PR bằng `/sdd-review`).*
+   *(AI chạy `tools/stamp-spec.py` để đóng dấu nguyên tử `status: approved` kèm `source_revision: self` + `contract_sha256` mà không cần commit nháp và an toàn 100% qua GitHub Squash & Merge, kiểm tra `tools/validate-docs.py --require-tasks --strict --check-owned-paths`, viết code + test đúng trong phạm vi `Owned paths`, cập nhật `Status: done`, ghi bằng chứng 1-commit `source_revision: self` qua `tools/record-evidence.py --exec` vào `task-evidence/`, và chạy kiểm toán 2 trục độc lập `Spec Axis` + `Standards Axis` với phán quyết **Unblended** qua `/sdd-review`).*
 
 > **Mẹo khi khung chat không hiện gợi ý `/sdd-*`:** Hãy reload cửa sổ IDE/CLI để nạp thư mục `.agents/skills/` (hoặc `.claude/skills/`, `.qwen/skills/`). Vì toàn bộ kỹ năng cài đặt bật cờ `disable-model-invocation: true` để tránh AI tự ý kích hoạt ngầm khi bạn chỉ đặt câu hỏi tra cứu, nếu không dùng slash command (hoặc khi tắt skill bằng `--without-skills`), bạn hãy chỉ định rõ tệp prompt trong câu nhắn tự nhiên: *"Thực hiện bước 1. Specify (chế độ Mini Spec) theo `docs/current/00 - Onboarding/6. Spec-Driven Feature Prompts.md` cho tính năng..."* (hoặc tham chiếu `docs/current/00 - Onboarding/4. Whole-Project Documentation Update Prompt.md` khi cập nhật tài liệu toàn dự án).
 

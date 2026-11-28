@@ -66,6 +66,7 @@ class StaticContractsTest(unittest.TestCase):
             "contract_sha256",
             "Secret-file read denylist",
             "--exec",
+            "context pointers",
         ):
             self._require_text("AGENTS.md", agent_tok)
 
@@ -133,6 +134,7 @@ class StaticContractsTest(unittest.TestCase):
             ("docs/internal/acceptance-matrices/V7_1_ACCEPTANCE_MATRIX.md", "0.7.1"),
             ("docs/internal/acceptance-matrices/V7_2_ACCEPTANCE_MATRIX.md", "0.7.2"),
             ("docs/internal/acceptance-matrices/V7_3_ACCEPTANCE_MATRIX.md", "0.7.3"),
+            ("docs/internal/acceptance-matrices/V7_4_ACCEPTANCE_MATRIX.md", "0.7.4"),
         ):
             self._require_text(matrix_rel, f"Release target: `{expected_ver}`")
 

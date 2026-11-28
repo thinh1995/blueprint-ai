@@ -37,6 +37,7 @@ def main() -> None:
         "explicit ownership",
         "Fact / Assumption / Unknown",
         "test or validation and review proportionate to their risk",
+        "context pointers",
     ]:
         require_text(policy, text)
     for text in ["BẮT BUỘC tạo các sub-agent phù hợp", "không nói rằng đã tạo sub-agent"]:

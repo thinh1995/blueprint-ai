@@ -39,6 +39,7 @@ HISTORICAL_REFS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("v0.7.0", ("v0.7.0^{commit}", "5a38f149bb9d7f8b4912f1b7857847a9a5fbe45e^{commit}")),
     ("v0.7.1", ("v0.7.1^{commit}", "dd017be73cf5f8fba87fd7b72eb44c3451295168^{commit}")),
     ("v0.7.2", ("v0.7.2^{commit}", "7c0f6fc724c5adfa43a8d739703cf12a46459e8f^{commit}")),
+    ("v0.7.3", ("v0.7.3^{commit}", "caca485e34a7a41f8b05078c961a1b881c8cf263^{commit}")),
 )
 
 
@@ -790,6 +791,35 @@ class InstallerLibAndUpgradesTest(unittest.TestCase):
         for slug in ("sdd-clarify", "sdd-review"):
             self.assertEqual(
                 (mig_072 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
+                (ROOT / f"skills/{slug}/SKILL.md").read_bytes(),
+            )
+
+    def test_v073_to_v074_set_models_pruning(self) -> None:
+        """Parallel worker: v0.7.3 -> v0.7.4 --update --set-models claude prunes deselected skills with zero false warnings."""
+        v073_src = self.archives["v0.7.3"]
+        mig_073 = self.make_dir("v073-setmodels")
+        subprocess.run(
+            ["bash", str(v073_src / "setup.sh"), "--models", "claude,cursor,qwen"],
+            cwd=mig_073,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+        res_073 = subprocess.run(
+            ["bash", str(ROOT / "setup.sh"), "--update", "--set-models", "claude"],
+            cwd=mig_073,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertNotIn("preserving user-modified deselected file", res_073.stdout + res_073.stderr)
+        for pruned_p in (".agents/skills", ".qwen/skills", "QWEN.md", ".cursor/rules/agents.mdc"):
+            self.assertFalse((mig_073 / pruned_p).exists(), pruned_p)
+        self.assertEqual((mig_073 / "AGENTS.md").read_bytes(), (ROOT / "AGENTS.md").read_bytes())
+        for slug in ("sdd-implement", "sdd-fix"):
+            self.assertEqual(
+                (mig_073 / f".claude/skills/{slug}/SKILL.md").read_bytes(),
                 (ROOT / f"skills/{slug}/SKILL.md").read_bytes(),
             )
 

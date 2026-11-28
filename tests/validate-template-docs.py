@@ -240,6 +240,37 @@ def main() -> None:
         "6. Spec-Driven Feature Prompts.md (## 8. Review): missing 'Unblended'",
     )
 
+    implement_match = re.search(
+        r"^## 6\. Implement\b.*?(?=^## 7\. Fix\b)",
+        sdd_prompts,
+        re.M | re.DOTALL,
+    )
+    require(implement_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 6. Implement")
+    assert implement_match is not None
+    implement_section = implement_match.group(0)
+    require(
+        "context pointers" in implement_section.lower(),
+        "6. Spec-Driven Feature Prompts.md (## 6. Implement): missing 'context pointers'",
+    )
+
+    fix_match = re.search(
+        r"^## 7\. Fix\b.*?(?=^## 8\. Review\b)",
+        sdd_prompts,
+        re.M | re.DOTALL,
+    )
+    require(fix_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 7. Fix")
+    assert fix_match is not None
+    fix_section = fix_match.group(0)
+    for fix_tok in ("feedback loop", "hypotheses"):
+        require(
+            fix_tok in fix_section.lower(),
+            f"6. Spec-Driven Feature Prompts.md (## 7. Fix): missing {fix_tok!r}",
+        )
+    require(
+        "[DEBUG-" in fix_section,
+        "6. Spec-Driven Feature Prompts.md (## 7. Fix): missing '[DEBUG-'",
+    )
+
     lifecycle_match = re.search(
         r"### Lifecycle diagram.*?```mermaid\n(.*?)\n```",
         sdd_prompts,

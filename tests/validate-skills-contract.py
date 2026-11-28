@@ -305,6 +305,32 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
                 "--exec" in body,
                 f"{rel}: {slug} must enforce '--exec' (shell=False) evidence execution",
             )
+        if slug == "sdd-implement":
+            require(
+                "context pointers" in body_lower,
+                f"{rel}: sdd-implement must enforce sparse 'context pointers'",
+            )
+            require(
+                "fresh context" in body_lower or "fresh-context" in body_lower,
+                f"{rel}: sdd-implement must enforce 'fresh context' / 'fresh-context' sub-agent dispatch",
+            )
+        if slug == "sdd-fix":
+            require(
+                "feedback loop" in body_lower,
+                f"{rel}: sdd-fix must enforce a red 'feedback loop' gate",
+            )
+            require(
+                "hypotheses" in body_lower,
+                f"{rel}: sdd-fix must enforce ranked falsifiable 'hypotheses'",
+            )
+            require(
+                "[DEBUG-" in body,
+                f"{rel}: sdd-fix must enforce '[DEBUG-' tagged probe instrumentation",
+            )
+            require(
+                "cleanup" in body_lower,
+                f"{rel}: sdd-fix must enforce a mechanical 'cleanup' gate",
+            )
         if slug in {"sdd-implement", "sdd-review"}:
             require(
                 "Verification" in body,
@@ -413,6 +439,10 @@ def _render_synthetic_skill(slug: str) -> str:
             extras.append("`contract_sha256`")
         if slug in {"sdd-implement", "sdd-fix"}:
             extras.append("`--exec`")
+        if slug == "sdd-implement":
+            extras.extend(["`fresh-context`", "`context pointers`"])
+        if slug == "sdd-fix":
+            extras.extend(["`feedback loop`", "`hypotheses`", "`[DEBUG-<id>]`", "`Cleanup`"])
         if slug in {"sdd-implement", "sdd-review"}:
             extras.append("`Verification`")
         if slug == "sdd-review":
@@ -609,6 +639,34 @@ def run_self_test() -> None:
             encoding="utf-8",
         ),
         "--exec",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-implement").replace("context pointers", "raw logs"),
+            encoding="utf-8",
+        ),
+        "context pointers",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-implement").replace("fresh-context", "shared context"),
+            encoding="utf-8",
+        ),
+        "fresh context",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-fix").replace("feedback loop", "guesswork"),
+            encoding="utf-8",
+        ),
+        "feedback loop",
+    )
+    _expect_failure(
+        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+            _render_synthetic_skill("sdd-fix").replace("[DEBUG-", "[PROBE-"),
+            encoding="utf-8",
+        ),
+        "[DEBUG-",
     )
     _expect_failure(
         lambda r: (r / "skills/sdd-review/SKILL.md").write_text(

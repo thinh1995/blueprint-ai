@@ -52,6 +52,7 @@ When initializing or refreshing whole-project documentation, first inspect the a
 - Select collaborating agents only from capabilities actually available in the active host. When the host supports delegation, use it for independent or high-risk work—such as review, security, test/QA, or architecture—when warranted by the task.
 - Assign every delegated agent explicit ownership and require handoffs to include supporting evidence plus separate Fact / Assumption / Unknown entries.
 - When a feature's `4. Tasks.md` marks execution rows `[P] = yes`, delegated sub-agents must follow each task's non-overlapping, repo-relative `Owned paths` boundary (no glob wildcards).
+- **Thin Coordinator & Context Pointers**: Dispatch `[P] = yes` (mandatory) and Tier L `>= 3`-task slices (recommended) to **fresh context** sub-agents via **context pointers** (spec, `Task ID`, `Owned paths`, SHA) over diffs/logs; keep Tier M inline, require `file:line` + `Fact / Assumption / Unknown`, and fall back sequentially.
 - Code changes require mapped test or validation and review proportionate to their risk (run `/sdd-review` for independent pre-PR review when available and warranted).
 
 # RULE: ENVIRONMENT & DESTRUCTIVE-ACTION SAFETY

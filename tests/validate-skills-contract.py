@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -258,6 +259,18 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
             "validate-docs.py" in body,
             f"{rel}: body must invoke 'validate-docs.py'",
         )
+        require(
+            "glossary" in body_lower,
+            f"{rel}: sdd-docs must enforce pure-domain 'glossary' conventions",
+        )
+        require(
+            "superseded by" in body_lower,
+            f"{rel}: sdd-docs must enforce immutable ADR 'superseded by' lineage",
+        )
+        require(
+            "emoji" in body_lower,
+            f"{rel}: sdd-docs must enforce decorative 'emoji' prose hygiene",
+        )
     else:
         stage_heading, stage_token = STAGE_SKILL_REQUIREMENTS[slug]
         require(
@@ -290,10 +303,32 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
                 "Spec Amendment" in body,
                 f"{rel}: sdd-clarify must route approved packs to 'Spec Amendment'",
             )
+            require(
+                "glossary" in body_lower,
+                f"{rel}: sdd-clarify must enforce 'glossary' conflict checking",
+            )
         if slug == "sdd-specify":
             require(
                 "BA Foundation.md" in body,
                 f"{rel}: sdd-specify must reference 'BA Foundation.md' for BG-xx/ST-xx traceability",
+            )
+            require(
+                "glossary" in body_lower,
+                f"{rel}: sdd-specify must align canonical 'glossary' terms",
+            )
+        if slug == "sdd-plan":
+            require(
+                "primary-source" in body_lower or "primary source" in body_lower,
+                f"{rel}: sdd-plan must enforce local-first 'primary-source' lookup",
+            )
+            require(
+                "superseded by" in body_lower,
+                f"{rel}: sdd-plan must enforce immutable ADR 'superseded by' lineage",
+            )
+        if slug == "sdd-tasks":
+            require(
+                "ba foundation.md" in body_lower,
+                f"{rel}: sdd-tasks must declare 'BA Foundation.md' in Owned paths when Glossary changes",
             )
         if slug in {"sdd-analyze", "sdd-implement"}:
             require(
@@ -313,6 +348,10 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
             require(
                 "fresh context" in body_lower or "fresh-context" in body_lower,
                 f"{rel}: sdd-implement must enforce 'fresh context' / 'fresh-context' sub-agent dispatch",
+            )
+            require(
+                "superseded by" in body_lower,
+                f"{rel}: sdd-implement must enforce immutable ADR 'superseded by' convergence",
             )
         if slug == "sdd-fix":
             require(
@@ -365,6 +404,22 @@ def _validate_single_skill(skills_dir: Path, slug: str) -> None:
             require(
                 "120000" in body,
                 f"{rel}: sdd-review must reject mode '120000' symlinks",
+            )
+            require(
+                "160000" in body,
+                f"{rel}: sdd-review must reject mode '160000' gitlinks",
+            )
+            require(
+                "--literal-pathspecs" in body,
+                f"{rel}: sdd-review must pass '--literal-pathspecs' to git rev-parse",
+            )
+            require(
+                "ba foundation.md" in body_lower,
+                f"{rel}: sdd-review must check 'BA Foundation.md' read-only pointers",
+            )
+            require(
+                "emoji" in body_lower,
+                f"{rel}: sdd-review must audit decorative 'emoji' prose hygiene",
             )
 
     stripped = strip_code(body)
@@ -424,7 +479,8 @@ def _render_synthetic_skill(slug: str) -> str:
     arg_hint = "[feature-folder]"
     if slug == "sdd-docs":
         stage_body = (
-            "Run initial pass or `refresh` with `docs/templates/2. Documentation Subagent Contract.md` "
+            "Run initial pass or `refresh` with `docs/templates/2. Documentation Subagent Contract.md`, "
+            "pure `Glossary`, `Superseded by ADR-yy`, zero decorative `emoji` in prose, "
             "and verify via `python3 tools/validate-docs.py --strict`."
         )
     else:
@@ -432,22 +488,39 @@ def _render_synthetic_skill(slug: str) -> str:
         extras: list[str] = [f"`{heading}`", f"`{token}`"]
         if slug == "sdd-clarify":
             arg_hint = "[feature-folder | raw-idea]"
-            extras.extend(["`Pre-Spec`", "`Frontier`", "`status: draft`", "`Spec Amendment`"])
+            extras.extend(["`Pre-Spec`", "`Frontier`", "`status: draft`", "`Spec Amendment`", "`Glossary`"])
         if slug == "sdd-specify":
-            extras.append("`docs/current/01 - Overview/BA Foundation.md`")
+            extras.extend(["`docs/current/01 - Overview/BA Foundation.md`", "`Glossary`"])
+        if slug == "sdd-plan":
+            extras.extend(["`primary-source`", "`Superseded by`"])
+        if slug == "sdd-tasks":
+            extras.append("`BA Foundation.md`")
         if slug in {"sdd-analyze", "sdd-implement"}:
             extras.append("`contract_sha256`")
         if slug in {"sdd-implement", "sdd-fix"}:
             extras.append("`--exec`")
         if slug == "sdd-implement":
-            extras.extend(["`fresh-context`", "`context pointers`"])
+            extras.extend(["`fresh-context`", "`context pointers`", "`Superseded by`"])
         if slug == "sdd-fix":
             extras.extend(["`feedback loop`", "`hypotheses`", "`[DEBUG-<id>]`", "`Cleanup`"])
         if slug in {"sdd-implement", "sdd-review"}:
             extras.append("`Verification`")
         if slug == "sdd-review":
             arg_hint = "[feature-folder] [--base <git-ref>]"
-            extras.extend(["`Spec Axis`", "`Standards Axis`", "`Unblended`", "`rev-parse`", "`^{commit}`", "`120000`"])
+            extras.extend(
+                [
+                    "`Spec Axis`",
+                    "`Standards Axis`",
+                    "`Unblended`",
+                    "`rev-parse`",
+                    "`^{commit}`",
+                    "`120000`",
+                    "`160000`",
+                    "`--literal-pathspecs`",
+                    "`BA Foundation.md`",
+                    "`emoji`",
+                ]
+            )
         stage_body = "Execute " + ", ".join(extras) + "."
     return (
         f"---\n"
@@ -474,7 +547,36 @@ def _write_synthetic_tree(base: Path) -> None:
         target.write_text(_render_synthetic_skill(slug), encoding="utf-8")
 
 
-def _expect_failure(mutator, expected_substring: str) -> None:
+def _expect_failure(
+    mutator,
+    expected_substring: str,
+    shared_root: Path | None = None,
+    baseline: dict[str, str] | None = None,
+) -> None:
+    if shared_root is not None and baseline is not None:
+        try:
+            mutator(shared_root)
+            try:
+                validate_skills_contract(shared_root)
+            except ValueError as exc:
+                require(
+                    expected_substring in str(exc),
+                    f"self-test expected {expected_substring!r} in error, got {str(exc)!r}",
+                )
+                return
+            raise ValueError(f"self-test expected failure containing {expected_substring!r}, but validation passed")
+        finally:
+            shutil.rmtree(shared_root / ".agents", ignore_errors=True)
+            outside = shared_root / "outside.md"
+            if outside.exists() or outside.is_symlink():
+                outside.unlink()
+            for slug, original_text in baseline.items():
+                skill_md = shared_root / "skills" / slug / "SKILL.md"
+                if skill_md.is_symlink() or not skill_md.exists() or skill_md.read_text(encoding="utf-8") != original_text:
+                    if skill_md.is_symlink():
+                        skill_md.unlink()
+                    skill_md.write_text(original_text, encoding="utf-8")
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         _write_synthetic_tree(root)
@@ -495,255 +597,351 @@ def run_self_test() -> None:
         root = Path(tmp)
         _write_synthetic_tree(root)
         validate_skills_contract(root)
+        baseline = {slug: _render_synthetic_skill(slug) for slug in EXPECTED_SKILLS}
 
-    # Unquoted argument-hint (breaks YAML 1.2 sequence parsing on [feature-folder])
-    _expect_failure(
-        lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-docs").replace(
-                'argument-hint: "[feature-folder]"',
-                "argument-hint: [feature-folder]",
-                1,
-            ),
-            encoding="utf-8",
-        ),
-        "must be a JSON-valid double-quoted string",
-    )
-    # Invalid JSON escape inside description
-    _expect_failure(
-        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-fix").replace(
-                "explicit /sdd-fix",
-                r"explicit \x20 /sdd-fix",
-                1,
-            ),
-            encoding="utf-8",
-        ),
-        "invalid double-quoted YAML/JSON scalar",
-    )
-    # Missing disable-model-invocation
-    _expect_failure(
-        lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-docs").replace(
-                "disable-model-invocation: true\n",
-                "",
-                1,
-            ),
-            encoding="utf-8",
-        ),
-        "missing required frontmatter key(s): disable-model-invocation",
-    )
-    # disable-model-invocation: false or quoted "true"
-    _expect_failure(
-        lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-docs").replace(
-                "disable-model-invocation: true",
-                "disable-model-invocation: false",
-                1,
-            ),
-            encoding="utf-8",
-        ),
-        "disable-model-invocation must be exact unquoted boolean 'true'",
-    )
-    # Forbidden allowed-tools frontmatter key
-    _expect_failure(
-        lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-docs").replace(
-                "---\n#",
-                'allowed-tools: "Read"\n---\n#',
-                1,
-            ),
-            encoding="utf-8",
-        ),
-        "forbidden frontmatter key(s): allowed-tools",
-    )
-    # 5120-byte size limit check
-    _expect_failure(
-        lambda r: (r / "skills/sdd-plan/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-plan") + ("x" * 5200),
-            encoding="utf-8",
-        ),
-        "exceeds 5120-byte limit",
-    )
-    # Forbidden startup bloat delegations (all 4 paths)
-    for bloat_path in (WORKFLOW_DOC_PATH, DOCS_PROMPT_PATH, STAGE_PROMPTS_PATH, DIAGRAM_STD_PATH):
-        _expect_failure(
-            lambda r, bp=bloat_path: (r / "skills/sdd-plan/SKILL.md").write_text(
-                _render_synthetic_skill("sdd-plan") + f"\nRead `{bp}`.\n",
+        def expect_fail(mutator, expected_substring: str) -> None:
+            _expect_failure(mutator, expected_substring, shared_root=root, baseline=baseline)
+
+        # Unquoted argument-hint (breaks YAML 1.2 sequence parsing on [feature-folder])
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace(
+                    'argument-hint: "[feature-folder]"',
+                    "argument-hint: [feature-folder]",
+                    1,
+                ),
                 encoding="utf-8",
             ),
-            bloat_path,
+            "must be a JSON-valid double-quoted string",
         )
-    # Missing common self-contained guardrails & secret denylist tokens
-    _expect_failure(
-        lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-tasks").replace("Fact / Assumption / Unknown", "Summary"),
-            encoding="utf-8",
-        ),
-        "Fact / Assumption / Unknown",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-tasks")
-            .replace("Contract Language Rule", "Bilingual")
-            .replace("H1/H2/H3", "headings"),
-            encoding="utf-8",
-        ),
-        "Contract Language Rule",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-tasks").replace("*.pem", "*.crt"),
-            encoding="utf-8",
-        ),
-        "secret-file read denylist",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-tasks").replace(".env*", "dotenv"),
-            encoding="utf-8",
-        ),
-        "secret-file read denylist",
-    )
-    # Stage-specific self-contained token checks
-    _expect_failure(
-        lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-docs").replace("2. Documentation Subagent Contract.md", "subagents"),
-            encoding="utf-8",
-        ),
-        "2. Documentation Subagent Contract.md",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-specify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-specify").replace("BA Foundation.md", "Overview.md"),
-            encoding="utf-8",
-        ),
-        "BA Foundation.md",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-analyze/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-analyze").replace("contract_sha256", "sha"),
-            encoding="utf-8",
-        ),
-        "contract_sha256",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-implement").replace("--exec", "--run-cmd"),
-            encoding="utf-8",
-        ),
-        "--exec",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-fix").replace("--exec", "--run-cmd"),
-            encoding="utf-8",
-        ),
-        "--exec",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-implement").replace("context pointers", "raw logs"),
-            encoding="utf-8",
-        ),
-        "context pointers",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-implement").replace("fresh-context", "shared context"),
-            encoding="utf-8",
-        ),
-        "fresh context",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-fix").replace("feedback loop", "guesswork"),
-            encoding="utf-8",
-        ),
-        "feedback loop",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-fix").replace("[DEBUG-", "[PROBE-"),
-            encoding="utf-8",
-        ),
-        "[DEBUG-",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-review").replace("Verification", "test cell"),
-            encoding="utf-8",
-        ),
-        "Verification",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-specify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-specify") + "\nSee [policy](../../AGENTS.md).\n",
-            encoding="utf-8",
-        ),
-        "Markdown link",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-clarify").replace("read-only", "passive"),
-            encoding="utf-8",
-        ),
-        "read-only",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-clarify").replace("Frontier", "open"),
-            encoding="utf-8",
-        ),
-        "frontier",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-clarify").replace("Pre-Spec", "ideation"),
-            encoding="utf-8",
-        ),
-        "pre-spec",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-clarify").replace("Spec Amendment", "edit"),
-            encoding="utf-8",
-        ),
-        "Spec Amendment",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-review").replace("Unblended", "combined"),
-            encoding="utf-8",
-        ),
-        "Unblended",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-review").replace("rev-parse", "show-ref"),
-            encoding="utf-8",
-        ),
-        "rev-parse",
-    )
-    _expect_failure(
-        lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
-            _render_synthetic_skill("sdd-review").replace("120000", "symlink"),
-            encoding="utf-8",
-        ),
-        "120000",
-    )
+        # Invalid JSON escape inside description
+        expect_fail(
+            lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+                baseline["sdd-fix"].replace(
+                    "explicit /sdd-fix",
+                    r"explicit \x20 /sdd-fix",
+                    1,
+                ),
+                encoding="utf-8",
+            ),
+            "invalid double-quoted YAML/JSON scalar",
+        )
+        # Missing disable-model-invocation
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace(
+                    "disable-model-invocation: true\n",
+                    "",
+                    1,
+                ),
+                encoding="utf-8",
+            ),
+            "missing required frontmatter key(s): disable-model-invocation",
+        )
+        # disable-model-invocation: false or quoted "true"
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace(
+                    "disable-model-invocation: true",
+                    "disable-model-invocation: false",
+                    1,
+                ),
+                encoding="utf-8",
+            ),
+            "disable-model-invocation must be exact unquoted boolean 'true'",
+        )
+        # Forbidden allowed-tools frontmatter key
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace(
+                    "---\n#",
+                    'allowed-tools: "Read"\n---\n#',
+                    1,
+                ),
+                encoding="utf-8",
+            ),
+            "forbidden frontmatter key(s): allowed-tools",
+        )
+        # 5120-byte size limit check
+        expect_fail(
+            lambda r: (r / "skills/sdd-plan/SKILL.md").write_text(
+                baseline["sdd-plan"] + ("x" * 5200),
+                encoding="utf-8",
+            ),
+            "exceeds 5120-byte limit",
+        )
+        # Forbidden startup bloat delegations (all 4 paths)
+        for bloat_path in (WORKFLOW_DOC_PATH, DOCS_PROMPT_PATH, STAGE_PROMPTS_PATH, DIAGRAM_STD_PATH):
+            expect_fail(
+                lambda r, bp=bloat_path: (r / "skills/sdd-plan/SKILL.md").write_text(
+                    baseline["sdd-plan"] + f"\nRead `{bp}`.\n",
+                    encoding="utf-8",
+                ),
+                bloat_path,
+            )
+        # Missing common self-contained guardrails & secret denylist tokens
+        expect_fail(
+            lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
+                baseline["sdd-tasks"].replace("Fact / Assumption / Unknown", "Summary"),
+                encoding="utf-8",
+            ),
+            "Fact / Assumption / Unknown",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
+                baseline["sdd-tasks"]
+                .replace("Contract Language Rule", "Bilingual")
+                .replace("H1/H2/H3", "headings"),
+                encoding="utf-8",
+            ),
+            "Contract Language Rule",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
+                baseline["sdd-tasks"].replace("*.pem", "*.crt"),
+                encoding="utf-8",
+            ),
+            "secret-file read denylist",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
+                baseline["sdd-tasks"].replace(".env*", "dotenv"),
+                encoding="utf-8",
+            ),
+            "secret-file read denylist",
+        )
+        # Stage-specific self-contained token checks
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace("2. Documentation Subagent Contract.md", "subagents"),
+                encoding="utf-8",
+            ),
+            "2. Documentation Subagent Contract.md",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-specify/SKILL.md").write_text(
+                baseline["sdd-specify"].replace("BA Foundation.md", "Overview.md"),
+                encoding="utf-8",
+            ),
+            "BA Foundation.md",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-analyze/SKILL.md").write_text(
+                baseline["sdd-analyze"].replace("contract_sha256", "sha"),
+                encoding="utf-8",
+            ),
+            "contract_sha256",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+                baseline["sdd-implement"].replace("--exec", "--run-cmd"),
+                encoding="utf-8",
+            ),
+            "--exec",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+                baseline["sdd-fix"].replace("--exec", "--run-cmd"),
+                encoding="utf-8",
+            ),
+            "--exec",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+                baseline["sdd-implement"].replace("context pointers", "raw logs"),
+                encoding="utf-8",
+            ),
+            "context pointers",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+                baseline["sdd-implement"].replace("fresh-context", "shared context"),
+                encoding="utf-8",
+            ),
+            "fresh context",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+                baseline["sdd-fix"].replace("feedback loop", "guesswork"),
+                encoding="utf-8",
+            ),
+            "feedback loop",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-fix/SKILL.md").write_text(
+                baseline["sdd-fix"].replace("[DEBUG-", "[PROBE-"),
+                encoding="utf-8",
+            ),
+            "[DEBUG-",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("Verification", "test cell"),
+                encoding="utf-8",
+            ),
+            "Verification",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-specify/SKILL.md").write_text(
+                baseline["sdd-specify"] + "\nSee [policy](../../AGENTS.md).\n",
+                encoding="utf-8",
+            ),
+            "Markdown link",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+                baseline["sdd-clarify"].replace("read-only", "passive"),
+                encoding="utf-8",
+            ),
+            "read-only",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+                baseline["sdd-clarify"].replace("Frontier", "open"),
+                encoding="utf-8",
+            ),
+            "frontier",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+                baseline["sdd-clarify"].replace("Pre-Spec", "ideation"),
+                encoding="utf-8",
+            ),
+            "pre-spec",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+                baseline["sdd-clarify"].replace("Spec Amendment", "edit"),
+                encoding="utf-8",
+            ),
+            "Spec Amendment",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("Unblended", "combined"),
+                encoding="utf-8",
+            ),
+            "Unblended",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("rev-parse", "show-ref"),
+                encoding="utf-8",
+            ),
+            "rev-parse",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("120000", "symlink"),
+                encoding="utf-8",
+            ),
+            "120000",
+        )
+        # v0.7.5 1:1 negative tests (13 new checks)
+        expect_fail(
+            lambda r: (r / "skills/sdd-clarify/SKILL.md").write_text(
+                baseline["sdd-clarify"].replace("Glossary", "terms"),
+                encoding="utf-8",
+            ),
+            "glossary",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-specify/SKILL.md").write_text(
+                baseline["sdd-specify"].replace("Glossary", "terms"),
+                encoding="utf-8",
+            ),
+            "glossary",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-plan/SKILL.md").write_text(
+                baseline["sdd-plan"].replace("primary-source", "blog"),
+                encoding="utf-8",
+            ),
+            "primary-source",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-plan/SKILL.md").write_text(
+                baseline["sdd-plan"].replace("Superseded by", "replaced by"),
+                encoding="utf-8",
+            ),
+            "superseded by",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-tasks/SKILL.md").write_text(
+                baseline["sdd-tasks"].replace("BA Foundation.md", "Overview.md"),
+                encoding="utf-8",
+            ),
+            "BA Foundation.md",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-implement/SKILL.md").write_text(
+                baseline["sdd-implement"].replace("Superseded by", "replaced by"),
+                encoding="utf-8",
+            ),
+            "superseded by",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace("Glossary", "terms"),
+                encoding="utf-8",
+            ),
+            "glossary",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace("Superseded by", "replaced by"),
+                encoding="utf-8",
+            ),
+            "superseded by",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-docs/SKILL.md").write_text(
+                baseline["sdd-docs"].replace("emoji", "icons"),
+                encoding="utf-8",
+            ),
+            "emoji",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("BA Foundation.md", "Overview.md"),
+                encoding="utf-8",
+            ),
+            "BA Foundation.md",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("emoji", "icons"),
+                encoding="utf-8",
+            ),
+            "emoji",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("160000", "gitlink"),
+                encoding="utf-8",
+            ),
+            "160000",
+        )
+        expect_fail(
+            lambda r: (r / "skills/sdd-review/SKILL.md").write_text(
+                baseline["sdd-review"].replace("--literal-pathspecs", "--raw"),
+                encoding="utf-8",
+            ),
+            "--literal-pathspecs",
+        )
 
-    def _make_symlink_skill_md(root: Path) -> None:
-        target = root / "outside.md"
-        target.write_text(_render_synthetic_skill("sdd-tasks"), encoding="utf-8")
-        skill_md = root / "skills/sdd-tasks/SKILL.md"
-        skill_md.unlink()
-        skill_md.symlink_to(target)
+        def _make_symlink_skill_md(target_root: Path) -> None:
+            target = target_root / "outside.md"
+            target.write_text(baseline["sdd-tasks"], encoding="utf-8")
+            skill_md = target_root / "skills/sdd-tasks/SKILL.md"
+            skill_md.unlink()
+            skill_md.symlink_to(target)
 
-    _expect_failure(_make_symlink_skill_md, "skills/sdd-tasks/SKILL.md: must not be a symlink")
-    _expect_failure(
-        lambda r: (r / ".agents/skills").mkdir(parents=True),
-        ".agents/skills: must not exist",
-    )
+        expect_fail(_make_symlink_skill_md, "skills/sdd-tasks/SKILL.md: must not be a symlink")
+        expect_fail(
+            lambda r: (r / ".agents/skills").mkdir(parents=True),
+            ".agents/skills: must not exist",
+        )
 
 
 def main() -> None:

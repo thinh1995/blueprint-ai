@@ -29,6 +29,7 @@ Ghi lại kiến trúc tổng thể, ranh giới tin cậy giữa các thành ph
 |---|---|---|---|---|
 | ADR-01 |  |  |  | Proposed |
 
+- **Cổng ADR tinh gọn (3 tiêu chí) & tính bất biến (`Status`):** Chỉ mở `ADR-xx` mới khi quyết định đồng thời thoả mãn cả **3 tiêu chí**: *(1) khó đảo ngược*, *(2) gây khó hiểu nếu thiếu bối cảnh*, và *(3) có đánh đổi thực sự giữa các phương án* (tách biệt với quyết định nghiệp vụ `D-xx` trong `BA Foundation.md`). Trạng thái hợp lệ gồm `Proposed | Accepted | Deprecated | Superseded by ADR-yy`: đề xuất ở bước Plan giữ `Proposed`, chuyển `Accepted` khi hội tụ triển khai, và tuyệt đối không xoá dòng `Accepted` lịch sử — khi thay đổi quyết định, thêm dòng `ADR-yy` mới và đổi trạng thái dòng cũ thành `Superseded by ADR-yy`.
 - Danh mục tham chiếu sinh tự động từ mã nguồn (routes, commands, permissions, queues): [[02 - Architecture/Generated Reference Inventory|Generated Reference Inventory]].
 
 ## Brownfield security and tech-debt triage

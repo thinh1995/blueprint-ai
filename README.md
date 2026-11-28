@@ -1,6 +1,6 @@
 # AI Agent & Obsidian Project Template
 
-Current release: `0.7.4`. See [V7.4 Acceptance Matrix](docs/internal/acceptance-matrices/V7_4_ACCEPTANCE_MATRIX.md) and [Changelog](CHANGELOG.md).
+Current release: `0.7.5`. See [V7.5 Acceptance Matrix](docs/internal/acceptance-matrices/V7_5_ACCEPTANCE_MATRIX.md) and [Changelog](CHANGELOG.md).
 
 > **Dành cho người mới — Bộ khung này là gì?**
 > Đây **không phải** là thư viện mã nguồn (như gói `npm` hay `pip`), mà là **bộ quy tắc điều phối chuẩn cho AI Agent kết hợp kho tài liệu dự án Docs-as-Code (GitHub + Obsidian)**. Khi cài đặt vào dự án của bạn, bộ khung giải quyết triệt để 3 bài toán lớn khi lập trình cùng AI:

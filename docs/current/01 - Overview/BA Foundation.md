@@ -50,6 +50,8 @@ Hoàn thiện ghi chú nền tảng phân tích nghiệp vụ này trước khi 
 
 ## Glossary
 
+Mọi định nghĩa trong bảng thuật ngữ này phải giữ **ngôn ngữ nghiệp vụ thuần tuý (pure domain)** — tuyệt đối không đưa tên bảng SQL, mã enum hay chi tiết cài đặt kỹ thuật vào cột `Meaning`. **In đậm** các thuật ngữ đã đăng ký khi nhắc chéo để thể hiện quan hệ miền, đồng thời giữ mục `## Authority and sources` phía trên cho nguồn pháp lý/sản phẩm (trích dẫn SDK/RFC kỹ thuật thuộc về `2. Tech Spec.md` hoặc `1. Mini Spec.md`).
+
 | Term | Meaning | Owner | Source |
 |---|---|---|---|
 |  |  |  |  |

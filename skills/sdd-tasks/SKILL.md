@@ -25,7 +25,7 @@ Activate **ONLY** on explicit `/sdd-tasks` or Stage 4 Tasks request; never auto-
      - `Status` in `todo | in-progress | done | blocked` (initialized to `todo`).
      - `Depends on`: cycle-free DAG (`-` or comma-separated valid `T-xx` IDs).
      - `Related AC`: `100%` aggregate coverage across all real `AC-xx` in `1. Product Spec.md` or `1. Mini Spec.md` with zero ghost `AC-xx` (`Related AC = -` allowed on foundational/chore slices; Tier M forbids `[P] = yes`).
-     - `Owned paths`: comma-separated repo-relative POSIX paths without `~` or glob wildcards (`*`, `?`, `[`); concurrent `[P] = yes` tasks must have strictly non-overlapping `Owned paths`.
+     - `Owned paths`: comma-separated repo-relative POSIX paths without `~` or glob wildcards (`*`, `?`, `[`); concurrent `[P] = yes` tasks must have strictly non-overlapping `Owned paths`. When adding/updating `Glossary` rows or `ADR-xx` under `--strict-owned-paths`, declare `docs/current/01 - Overview/BA Foundation.md` (and `docs/current/02 - Architecture/Architecture.md` if needed) in `Owned paths` of the final `[P] = no` slice.
      - `Verification`: concrete, safe local test/validation command per slice (`Summary`, `Owned paths`, and `Verification` lock into `contract_sha256` upon `/sdd-analyze` approval; actual run outputs go to `task-evidence/`).
 
 ## Trust, Environment & Reporting

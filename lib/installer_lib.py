@@ -180,28 +180,33 @@ PRIOR_TEMPLATE_SHA256S: dict[str, set[str]] = {
         "c7fcdd2670ea4fde6656fa1e337beeec0311a7bc307ed0e3222ecbdeeb64a7c6",
         "85c3163dd9ea5d4964175f4a8c52a84ce175e6ab70e27d63a3549741bea7b5c7",
         "705335aad39db6c9c1bf1d6dd215b2a9f8970c2d8563350a855b635c71d6f685",
+        "cd2aa3c64ac5da4520f16d6e79188e98fccbdca21e54eefd0097b20a7706950e",
     },
     "skills/sdd-specify/SKILL.md": {
         "3595f0930d4864be24271edfb0c3a084898726d22d76950751d034940abeb034",
         "f3331df869fb3354607a979b0d71c0fe6982aed41819ebf8d57166f036a52f72",
         "b3044c66638d098957ff10ae747e8108b292ac8c54762875f4996bc56f3615f7",
         "63162ec9bf2b39abec4c0bf6ee9dde366fb102d0dd56393907039da01221a1d9",
+        "2c00631799b366dd9ada7579af4f43153aa8e313f2cf803f35e5b9a2e9cb4aca",
     },
     "skills/sdd-clarify/SKILL.md": {
         "e4ac7aa24dbfa92ba40214cac370879aff2f5404784cca71367011110878a2ab",
         "f219433189cd3d8c0b68b8f3479e7fa197d0f8c5fca26ae957ea766d2ce630c9",
         "1c50fec36e6d8687a823968340a453c80a3e067cfed1b1ad80cbd78c4aebef19",
         "5f5b433b1db3b60d0e3ff92df54fc79347283bd641990844fdde129978c03927",
+        "99427d487727abae787d60dacdc3a5002b304194422cce556d66c43f503d0ed2",
     },
     "skills/sdd-plan/SKILL.md": {
         "1ac4e8e54d29a9448f23b2892836a7b4a339a865e65e787456b556c60880824a",
         "1080e20105c02ee6bf3d15de2e349d834df1345d72c439c361cb7f3b335cd4fc",
         "8323e9bc9de5eee26199a1f48873d3394b8378ef14397903d7093edc245b2e1b",
+        "3ad13c7fe3becbe946e682c20f689a9bf88d35d7b7b57972519aaa0546c82bbb",
     },
     "skills/sdd-tasks/SKILL.md": {
         "e5a3c2a081f52ab63333fa511de50759bd21968ea841d81963ef162d649da1ef",
         "813880a75adf7bfa1eb6a75377ebf5a22590767b8e9ed41a47a35e9ba3c6b6f6",
         "dd745289eb9e12acaa7c62598fc9261c69e3ac5137464884329c7e2a80b3a70e",
+        "8c42e9249719da3e7d70780b6d1cf2eff722fcf1e61ce5c7604ca2f874aaf633",
     },
     "skills/sdd-analyze/SKILL.md": {
         "39cf981dc3547d01c2c4ced0c0c7fce839369a7b932c57fc92df41a586676306",
@@ -216,6 +221,7 @@ PRIOR_TEMPLATE_SHA256S: dict[str, set[str]] = {
         "c3238c1e517889d5855eaa94e4ac8adf5556ca565c23b1430d8552f5394656e1",
         "9f6ea24560bf83ad97fda11fe1cdf87c17da43da82bd4f0d37db55a322597ffd",
         "1e83050ec80000445d06cd03ea93447766061e4226542b1087062a8eb76894c8",
+        "b2d37b47f206c9496f761087d5e6b02f1bdeedd070e43e501b4f21206297cbf7",
     },
     "skills/sdd-fix/SKILL.md": {
         "ab237567af83c3ab2783921561928614605a9618a8111714a2ce1861ecdb4535",
@@ -228,6 +234,7 @@ PRIOR_TEMPLATE_SHA256S: dict[str, set[str]] = {
     "skills/sdd-review/SKILL.md": {
         "be3ef606cf3f6643265ee43755353e4189b1547b217a387e58e6ef4572d10b2c",
         "93e98b8cb877dbafc5eb8d4f60be2ffafcb7e64099b427ceb8def6ac90054702",
+        "586939f076defff3f61246f2265e5906955a0fa2c48de95f0eb8cbc081fdc8bf",
     },
     "tools/_sdd_core.py": set(),
     "tools/docs_validation.py": {

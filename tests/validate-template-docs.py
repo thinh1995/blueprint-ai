@@ -211,6 +211,61 @@ def main() -> None:
             bool(re.search(rf"^##\s+\d+\.\s+{stage}\b", sdd_prompts, re.M)),
             f"6. Spec-Driven Feature Prompts.md: missing canonical stage heading for {stage}",
         )
+
+    clarify_match = re.search(
+        r"^## 2\. Clarify\b.*?(?=^## 3\. Plan\b)",
+        sdd_prompts,
+        re.M | re.DOTALL,
+    )
+    require(clarify_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 2. Clarify")
+    assert clarify_match is not None
+    clarify_section = clarify_match.group(0)
+    for clarify_tok in ("Pre-Spec", "Frontier", "Spec Amendment"):
+        require(
+            clarify_tok in clarify_section,
+            f"6. Spec-Driven Feature Prompts.md (## 2. Clarify): missing {clarify_tok!r}",
+        )
+
+    review_match = re.search(r"^## 8\. Review\b.*\Z", sdd_prompts, re.M | re.DOTALL)
+    require(review_match is not None, "6. Spec-Driven Feature Prompts.md: unable to slice ## 8. Review")
+    assert review_match is not None
+    review_section = review_match.group(0)
+    for review_tok in ("Spec Axis", "Standards Axis", "rev-parse", "^{commit}", "120000"):
+        require(
+            review_tok in review_section,
+            f"6. Spec-Driven Feature Prompts.md (## 8. Review): missing {review_tok!r}",
+        )
+    require(
+        "unblended" in review_section.lower(),
+        "6. Spec-Driven Feature Prompts.md (## 8. Review): missing 'Unblended'",
+    )
+
+    lifecycle_match = re.search(
+        r"### Lifecycle diagram.*?```mermaid\n(.*?)\n```",
+        sdd_prompts,
+        re.DOTALL,
+    )
+    require(lifecycle_match is not None, "6. Spec-Driven Feature Prompts.md: missing Lifecycle diagram mermaid block")
+    assert lifecycle_match is not None
+    lifecycle_mermaid = lifecycle_match.group(1)
+    require(
+        re.search(r"<[a-zA-Z][^>]*>", lifecycle_mermaid) is None,
+        "6. Spec-Driven Feature Prompts.md (Lifecycle diagram): HTML tags are forbidden in Mermaid labels",
+    )
+    for edge_lbl in re.findall(r"\|([^|\n]+)\|", lifecycle_mermaid):
+        stripped_edge = edge_lbl.strip()
+        if any(ch in stripped_edge for ch in "()/:?"):
+            require(
+                len(stripped_edge) >= 2 and stripped_edge.startswith('"') and stripped_edge.endswith('"'),
+                f"6. Spec-Driven Feature Prompts.md (Lifecycle diagram): unquoted edge label {stripped_edge!r}",
+            )
+    for node_lbl in re.findall(r"\b[A-Za-z0-9_]+(?:\(\[([^\n]+?)\]\)|\[([^\n]+?)\]|\{([^\n]+?)\})", lifecycle_mermaid):
+        inner = next((part for part in node_lbl if part), "").strip()
+        if any(ch in inner for ch in "()/:?"):
+            require(
+                len(inner) >= 2 and inner.startswith('"') and inner.endswith('"'),
+                f"6. Spec-Driven Feature Prompts.md (Lifecycle diagram): unquoted node label {inner!r}",
+            )
     require_text(TEMPLATES / "feature-spec-template/4. Tasks.md", "AGENTS.md Constitution check")
 
     for path in [*CURRENT.rglob("*.md"), *TEMPLATES.rglob("*.md")]:
